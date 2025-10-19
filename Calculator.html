@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modern Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Simple animation for button press */
+        .btn-press {
+            transform: scale(0.95);
+            transition: transform 0.1s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 flex items-center justify-center min-h-screen">
+
+    <!-- Calculator Body -->
+    <div class="w-full max-w-sm mx-auto bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-6 space-y-6">
+        
+        <!-- Display Screen -->
+        <div class="bg-gray-200 dark:bg-gray-700 rounded-lg p-4">
+            <input 
+                type="text" 
+                id="display" 
+                class="w-full bg-transparent text-right text-4xl md:text-5xl font-semibold text-gray-800 dark:text-gray-100 outline-none"
+                placeholder="0"
+                readonly
+            >
+        </div>
+
+        <!-- Buttons Grid -->
+        <div class="grid grid-cols-4 gap-4">
+            <!-- Row 1 -->
+            <button class="calculator-btn bg-red-400 hover:bg-red-500 text-white text-2xl font-medium" data-value="C">C</button>
+            <button class="calculator-btn bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 text-gray-800 dark:text-gray-100 text-2xl font-medium" data-value="(">(</button>
+            <button class="calculator-btn bg-gray-200 dark:bg-gray-600 hover:bg-gray-300 dark:hover:bg-gray-500 text-gray-800 dark:text-gray-100 text-2xl font-medium" data-value=")">)</button>
+            <button class="calculator-btn operator-btn" data-value="/">÷</button>
+
+            <!-- Row 2 -->
+            <button class="calculator-btn number-btn" data-value="7">7</button>
+            <button class="calculator-btn number-btn" data-value="8">8</button>
+            <button class="calculator-btn number-btn" data-value="9">9</button>
+            <button class="calculator-btn operator-btn" data-value="*">×</button>
+
+            <!-- Row 3 -->
+            <button class="calculator-btn number-btn" data-value="4">4</button>
+            <button class="calculator-btn number-btn" data-value="5">5</button>
+            <button class="calculator-btn number-btn" data-value="6">6</button>
+            <button class="calculator-btn operator-btn" data-value="-">−</button>
+
+            <!-- Row 4 -->
+            <button class="calculator-btn number-btn" data-value="1">1</button>
+            <button class="calculator-btn number-btn" data-value="2">2</button>
+            <button class="calculator-btn number-btn" data-value="3">3</button>
+            <button class="calculator-btn operator-btn" data-value="+">+</button>
+
+            <!-- Row 5 -->
+            <button class="calculator-btn number-btn" data-value="0">0</button>
+            <button class="calculator-btn number-btn" data-value=".">.</button>
+            <button class="calculator-btn col-span-2 bg-indigo-500 hover:bg-indigo-600 text-white text-2xl font-medium" data-value="=">=</button>
+        </div>
+    </div>
+
+    <script>
+        // Set common button classes using Tailwind's apply directive
+        const baseBtnClasses = 'h-16 rounded-lg flex items-center justify-center transition-all duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 dark:ring-offset-gray-800';
+        const numberBtnClasses = 'bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-gray-100 text-2xl font-medium';
+        const operatorBtnClasses = 'bg-indigo-400 hover:bg-indigo-500 text-white text-2xl font-medium';
+
+        // Apply classes to buttons
+        document.querySelectorAll('.calculator-btn').forEach(btn => {
+            btn.classList.add(...baseBtnClasses.split(' '));
+            if (btn.classList.contains('number-btn')) {
+                btn.classList.add(...numberBtnClasses.split(' '));
+            } else if (btn.classList.contains('operator-btn')) {
+                 btn.classList.add(...operatorBtnClasses.split(' '));
+            }
+        });
+
+
+        const display = document.getElementById('display');
+        const buttons = document.querySelectorAll('.calculator-btn');
+
+        let currentInput = '';
+        let lastResult = '';
+
+        buttons.forEach(button => {
+            button.addEventListener('click', (e) => {
+                const value = e.target.dataset.value;
+
+                // Animate button press
+                e.target.classList.add('btn-press');
+                setTimeout(() => e.target.classList.remove('btn-press'), 100);
+
+                if (value === 'C') {
+                    // Clear the display
+                    currentInput = '';
+                    display.value = '';
+                } else if (value === '=') {
+                    // Calculate the result
+                    try {
+                        // Replace display symbols with JS-friendly operators
+                        let expression = currentInput.replace(/×/g, '*').replace(/÷/g, '/');
+                        
+                        // Sanitize to prevent security issues with eval, allowing only valid characters
+                        if (/^[0-9+\-*/().\s]+$/.test(expression)) {
+                            lastResult = eval(expression);
+                            display.value = lastResult;
+                            currentInput = String(lastResult);
+                        } else {
+                            throw new Error("Invalid characters in expression");
+                        }
+                    } catch (error) {
+                        display.value = 'Error';
+                        currentInput = '';
+                    }
+                } else {
+                    // Handle case where user starts typing after a result
+                    if (display.value === lastResult) {
+                         // if the new input is an operator, continue calculation
+                        if (['+', '-', '*', '/'].includes(value)) {
+                             currentInput = String(lastResult);
+                        } else {
+                        // otherwise, start a new calculation
+                            currentInput = '';
+                        }
+                    }
+
+                    // Append value to input and display
+                    currentInput += value;
+                    // For display, use the visual symbols
+                    display.value = currentInput.replace(/\*/g, '×').replace(/\//g, '÷');
+                }
+            });
+        });
+
+        // Add keyboard support
+        document.addEventListener('keydown', (e) => {
+            const key = e.key;
+            let buttonToClick;
+
+            if (key >= '0' && key <= '9' || key === '.') {
+                buttonToClick = document.querySelector(`.calculator-btn[data-value="${key}"]`);
+            } else if (key === '+' || key === '-' || key === '*' || key === '/') {
+                buttonToClick = document.querySelector(`.calculator-btn[data-value="${key}"]`);
+            } else if (key === 'Enter' || key === '=') {
+                buttonToClick = document.querySelector('.calculator-btn[data-value="="]');
+            } else if (key === 'Backspace' || key === 'c' || key === 'C') {
+                 buttonToClick = document.querySelector('.calculator-btn[data-value="C"]');
+            } else if (key === '(' || key === ')') {
+                 buttonToClick = document.querySelector(`.calculator-btn[data-value="${key}"]`);
+            }
+
+            if (buttonToClick) {
+                e.preventDefault(); // Prevent default browser actions
+                buttonToClick.click();
+            }
+        });
+
+    </script>
+</body>
+</html>
